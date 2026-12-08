@@ -6,7 +6,7 @@ QEMU SPICE support is the server side. The Android app also needs a SPICE client
 
 Official references:
 - QEMU invocation and SPICE options: https://www.qemu.org/docs/master/system/invocation.html
-- SPICE clients and aSPICE Android client: https://www.spice-space.org/download.html
+- SPICE clients and aSPICE Android client: https://www.spice-space.org/download.html\n- Android SPICE client source (aSPICE / remote-desktop-clients): https://github.com/iiordanov/remote-desktop-clients
 - QEMU 10.0.2 source: https://download.qemu.org/qemu-10.0.2.tar.xz
 - QEMU detached signature: https://download.qemu.org/qemu-10.0.2.tar.xz.sig
 - Release announcement: https://lists.gnu.org/archive/html/qemu-devel/2025-05/msg06679.html
