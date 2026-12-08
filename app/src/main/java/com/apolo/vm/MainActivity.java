@@ -16,8 +16,8 @@ public final class MainActivity extends Activity {
     private static final String VM_KEY = "profiles";
     private LinearLayout root, vmList;
     private static final Iso[] ISOS = {
-        new Iso("Ubuntu Server 24.04.3 LTS", "x86_64", "3.1 GB", "https://releases.ubuntu.com/24.04/ubuntu-24.04.3-live-server-amd64.iso"),
-        new Iso("Ubuntu Server 24.04.3 LTS", "AArch64", "2.7 GB", "https://cdimage.ubuntu.com/releases/24.04/release/ubuntu-24.04.3-live-server-arm64.iso")
+        new Iso("Ubuntu Server 24.04.5 LTS", "x86_64", "3.8 GB", "https://releases.ubuntu.com/24.04/ubuntu-24.04.5-live-server-amd64.iso"),
+        new Iso("Ubuntu Server 24.04.5 LTS", "AArch64", "3.6 GB", "https://cdimage.ubuntu.com/ubuntu/releases/24.04/release/ubuntu-24.04.5-live-server-arm64.iso")
     };
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
