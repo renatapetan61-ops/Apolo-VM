@@ -11,6 +11,18 @@ Official references:
 - QEMU detached signature: https://download.qemu.org/qemu-10.0.2.tar.xz.sig
 - Release announcement: https://lists.gnu.org/archive/html/qemu-devel/2025-05/msg06679.html
 
+## Proven Android-native QEMU reference
+
+The QubeVM project demonstrates a native Android integration model: QEMU is built as shared libraries for arm64-v8a with the Android NDK, Meson/Ninja, GLib, pixman, and Android compatibility shims. Its developer guide documents host ABI selection, guest target selection, and a JNI/native-library packaging layout:
+- https://github.com/rhn-1k/QubeVM
+- https://github.com/rhn-1k/QubeVM/blob/main/README.developers
+
+Important limitation: QubeVM's current native build files explicitly leave SPICE disabled/TODO. Its QEMU Android port is therefore a useful build reference, not an already working QEMU+SPICE solution. The Apolo VM port must adapt the Android compatibility layer to the pinned 10.0.2 source and add/build the SPICE server dependencies.
+
+For the Android display client, aSPICE is a second concrete reference:
+- https://github.com/iiordanov/remote-desktop-clients
+- Its Android JNI build links spice-client-glib and contains Android SPICE display/input glue. The upstream project documents a multi-hour NDK/GStreamer dependency build. Reuse/adaptation must preserve its license notices and dependency licenses.
+
 ## Pinned engine
 
 QEMU version is pinned to **10.0.2**. Do not silently upgrade. Verify the detached signature using the official QEMU release signing key before extracting the source.
@@ -56,13 +68,17 @@ The no-ticket example is for loopback-only app sandbox use. Production should us
 
 ## Android client
 
-Evaluate the native libspice client used by aSPICE. spice-gtk is a GTK widget/library and cannot simply be embedded into a standard Android Activity. Put the client behind JNI and expose:
+Evaluate and adapt the native libspice client and Android JNI display/input implementation used by aSPICE. spice-gtk is a GTK widget/library and cannot simply be embedded into a standard Android Activity. Put the client behind JNI and expose:
 - connect/disconnect with loopback endpoint and session credential;
 - display frames through an Android Surface/Texture;
 - touch and Android key event forwarding;
 - clipboard and audio as separately gated features.
 
 Keep QEMU, SPICE client, and all third-party notices and licenses in the source and APK distribution.
+
+## Android ABI and memory-page compatibility
+
+Build the native payload for arm64-v8a first. Linker flags must support 16 KiB memory pages (for example, max-page-size=16384) where required by the Android device/runtime. Keep every native dependency on the same ABI and test loading from the app's private native-library directory.
 
 ## Device acceptance gates
 
