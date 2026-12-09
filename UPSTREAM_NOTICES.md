@@ -28,3 +28,6 @@ Apolo VM is an independent Android VM application developed in the Apolo-VM repo
 - QEMU is licensed under GNU GPL-2.0-or-later; preserve the license and source-offer requirements for distributed builds.
 
 Third-party libraries retain their own licenses. A complete generated third-party inventory is required before publishing a release APK.
+## Android native dependency builds
+
+The Android ARM64 build pipeline now includes reproducible cross-build scripts for Pixman, libffi, PCRE2, GLib and SPICE Protocol. These artifacts are intermediate dependency outputs, not a runnable QEMU engine. SPICE Server and the Android SPICE client remain separate build targets and must be validated before VM launch is enabled.

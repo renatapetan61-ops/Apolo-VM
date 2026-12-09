@@ -1,0 +1,50 @@
+name: Android GLib and SPICE protocol build
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/build-android-glib-spice.sh"
+      - "scripts/build-android-pixman.sh"
+      - ".github/workflows/android-glib-spice.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/build-android-glib-spice.sh"
+      - ".github/workflows/android-glib-spice.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-glib-spice-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  arm64-foundation:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+      - name: Install pinned NDK and CMake
+        run: sdkmanager "ndk;27.2.12479018" "cmake;3.22.1"
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential autoconf automake libtool meson ninja-build pkg-config cmake curl xz-utils
+      - name: Build Pixman dependency
+        env:
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
+          ANDROID_API: "26"
+        run: bash scripts/build-android-pixman.sh
+      - name: Build GLib and SPICE Protocol
+        env:
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
+          ANDROID_API: "26"
+        run: bash scripts/build-android-glib-spice.sh
+      - name: Upload ARM64 dependency sysroot
+        uses: actions/upload-artifact@v4
+        with:
+          name: apolo-glib-spice-foundation-android-arm64
+          path: ${{ runner.temp }}/apolo-android-deps/prefix/arm64-v8a/
+          if-no-files-found: error
+          retention-days: 14
