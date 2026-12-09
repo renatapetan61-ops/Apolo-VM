@@ -95,6 +95,19 @@ curl -fL --retry 3 https://www.spice-space.org/download/releases/spice-0.16.0.ta
 tar -xjf spice-server.tar.bz2
 cd spice-0.16.0
 echo "0.16.0" > .tarball-version
+# Android bionic exposes POSIX shared-memory calls via sys/mman.h.
+python3 - <<'PY'
+from pathlib import Path
+path = Path("server/stat-file.c")
+source = path.read_text()
+if "#include <sys/mman.h>" not in source:
+    lines = source.splitlines()
+    index = next((i for i, line in enumerate(lines) if line.startswith("#include")), None)
+    if index is None:
+        raise SystemExit("SPICE Android patch: include block not found")
+    lines.insert(index, "#include <sys/mman.h>")
+    path.write_text("\\n".join(lines) + "\\n")
+PY
 # Android bionic exports realtime APIs from libc and has no separate librt.
 # A zero-member archive satisfies upstream's Linux-oriented -lrt probe safely.
 mkdir -p "$PREFIX/lib"
