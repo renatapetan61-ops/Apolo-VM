@@ -102,11 +102,11 @@ from pathlib import Path
 path = Path("server/stat-file.c")
 source = path.read_text()
 source = source.replace(
-    "#ifdef __ANDROID__\\n#include <android/sharedmem.h>\\n#endif\\n", "", 1
+    "#ifdef __ANDROID__\n#include <android/sharedmem.h>\n#endif\n", "", 1
 )
 source = source.replace(
-    "        int fd;\\n",
-    "#ifndef __ANDROID__\\n        int fd;\\n#endif\\n",
+    "        int fd;\n",
+    "#ifndef __ANDROID__\n        int fd;\n#endif\n",
     1,
 )
 start = source.find("        shm_unlink(stat_file->shm_name);")
@@ -139,7 +139,7 @@ idx = source.find("            shm_unlink(stat_file->shm_name);", unlink_fn)
 if unlink_fn < 0 or idx < 0:
     raise SystemExit("SPICE Android patch: unlink call not found")
 line = "            shm_unlink(stat_file->shm_name);"
-source = source[:idx] + "#ifndef __ANDROID__\\n" + line + "\\n#endif" + source[idx+len(line):]
+source = source[:idx] + "#ifndef __ANDROID__\n" + line + "\n#endif" + source[idx+len(line):]
 path.write_text(source)
 PY
 # Android's realtime APIs are in libc, not a separate librt.
