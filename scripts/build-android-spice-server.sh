@@ -99,6 +99,12 @@ echo "0.16.0" > .tarball-version
 # A zero-member archive satisfies upstream's Linux-oriented -lrt probe safely.
 mkdir -p "$PREFIX/lib"
 "$AR" rcs "$PREFIX/lib/librt.a"
+# GLib's .pc exports a target-prefix path for this build-time generator.
+# SPICE needs a native executable, so redirect it to the runner's host tool.
+mkdir -p "$PREFIX/bin"
+GLIB_MKENUMS_HOST="$(command -v glib-mkenums)"
+test -x "$GLIB_MKENUMS_HOST"
+ln -sf "$GLIB_MKENUMS_HOST" "$PREFIX/bin/glib-mkenums"
 meson setup build-android . \
   --cross-file "$ROOT/android-arm64.ini" --prefix="$PREFIX" \
   --default-library=static -Dtests=false -Dgstreamer=no \
