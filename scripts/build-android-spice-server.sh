@@ -99,69 +99,49 @@ echo "0.16.0" > .tarball-version
 # SPICE's in-process statistics mapping. The final native link must add -landroid.
 python3 - <<'PY'
 from pathlib import Path
-import re
 path = Path("server/stat-file.c")
-lines = path.read_text().splitlines()
-if "#include <android/sharedmem.h>" not in lines:
-    idx = lines.index("#include <sys/mman.h>") + 1
-    lines[idx:idx] = ["#ifdef __ANDROID__", "#include <android/sharedmem.h>", "#endif"]
-
-# Replace the POSIX shm_open allocation with Android's sized shared-memory API.
-idx = next((i for i, line in enumerate(lines) if "if ((fd = shm_open(" in line), None)
-if idx is None:
-    raise SystemExit("SPICE Android patch: shm_open allocation line not found")
-match = re.search(r"fd\s*=\s*(shm_open\(.*\))", lines[idx])
-if not match:
-    raise SystemExit("SPICE Android patch: cannot parse shm_open call")
-indent = lines[idx][:len(lines[idx]) - len(lines[idx].lstrip())]
-shm_call = match.group(1)
-if shm_call.endswith("))"):
-    shm_call = shm_call[:-1]
-lines[idx:idx+1] = [
-    indent + "#ifdef __ANDROID__",
-    indent + 'fd = ASharedMemory_create("ApoloSPICEStats", shm_size);',
-    indent + "#else",
-    indent + "fd = " + shm_call + ";",
-    indent + "#endif",
-    indent + "if (fd == -1) {",
-]
-
-# POSIX shm_unlink is only needed on non-Android targets.
-idx = next((i for i, line in enumerate(lines) if "shm_unlink(stat_file->shm_name);" in line), None)
-if idx is None:
-    raise SystemExit("SPICE Android patch: shm_unlink line not found")
-indent = lines[idx][:len(lines[idx]) - len(lines[idx].lstrip())]
-lines[idx:idx+1] = [indent + "#ifndef __ANDROID__", lines[idx], indent + "#endif"]
-
-# Android ASharedMemory_create already receives the required size.
-idx = next((i for i, line in enumerate(lines) if "if (ftruncate(fd, shm_size)" in line), None)
-if idx is None:
-    raise SystemExit("SPICE Android patch: ftruncate block not found")
-indent = lines[idx][:len(lines[idx]) - len(lines[idx].lstrip())]
-depth = 0
-end = None
-for j in range(idx, len(lines)):
-    depth += lines[j].count("{") - lines[j].count("}")
-    if j > idx and depth == 0:
-        end = j
-        break
-if end is None:
-    raise SystemExit("SPICE Android patch: ftruncate block is unbalanced")
-lines[idx:idx] = [indent + "#ifndef __ANDROID__"]
-lines.insert(end + 1, indent + "#endif")
-
-# stat_file_unlink must not call the unavailable POSIX shm_unlink on Android.
-unlink_fn = next((i for i, line in enumerate(lines) if "void stat_file_unlink(" in line), None)
-if unlink_fn is None:
-    raise SystemExit("SPICE Android patch: stat_file_unlink function not found")
-idx = next((i for i in range(unlink_fn, len(lines)) if "shm_unlink(stat_file->shm_name);" in lines[i]), None)
-if idx is None:
-    raise SystemExit("SPICE Android patch: unlink function call not found")
-indent = lines[idx][:len(lines[idx]) - len(lines[idx].lstrip())]
-lines[idx:idx+1] = [indent + "#ifndef __ANDROID__", lines[idx], indent + "#endif"]
-path.write_text("\n".join(lines) + "\n")
-PY
-# Android's realtime APIs are in libc, not a separate librt.
+source = path.read_text()
+source = source.replace(
+    "#ifdef __ANDROID__\\n#include <android/sharedmem.h>\\n#endif\\n", "", 1
+)
+source = source.replace(
+    "        int fd;\\n",
+    "#ifndef __ANDROID__\\n        int fd;\\n#endif\\n",
+    1,
+)
+start = source.find("        shm_unlink(stat_file->shm_name);")
+end = source.find("        if (stat_file->stat == (SpiceStat *)MAP_FAILED) {", start)
+if start < 0 or end < 0:
+    raise SystemExit("SPICE Android patch: shared-memory allocation section not found")
+replacement = """#ifdef __ANDROID__
+        /* Mobile SPICE statistics are process-local; POSIX named shm is absent. */
+        stat_file->stat = (SpiceStat *)mmap(NULL, shm_size,
+            PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+#else
+        shm_unlink(stat_file->shm_name);
+        if ((fd = shm_open(stat_file->shm_name, O_CREAT | O_RDWR, 0444)) == -1) {
+            spice_error("statistics shm_open failed, %s", strerror(errno));
+            goto cleanup;
+        }
+        if (ftruncate(fd, shm_size) == -1) {
+            close(fd);
+            spice_error("statistics ftruncate failed, %s", strerror(errno));
+            goto cleanup;
+        }
+        stat_file->stat = (SpiceStat *)mmap(NULL, shm_size,
+            PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+        close(fd);
+#endif
+"""
+source = source[:start] + replacement + source[end:]
+unlink_fn = source.find("void stat_file_unlink(")
+idx = source.find("            shm_unlink(stat_file->shm_name);", unlink_fn)
+if unlink_fn < 0 or idx < 0:
+    raise SystemExit("SPICE Android patch: unlink call not found")
+line = "            shm_unlink(stat_file->shm_name);"
+source = source[:idx] + "#ifndef __ANDROID__\\n" + line + "\\n#endif" + source[idx+len(line):]
+path.write_text(source)
+PY# Android's realtime APIs are in libc, not a separate librt.
 # Provide a tiny ARM64 archive to satisfy SPICE's Linux-specific -lrt probe.
 # SPICE build-time code generation must execute natively on the runner.
 mkdir -p "$PREFIX/bin"
