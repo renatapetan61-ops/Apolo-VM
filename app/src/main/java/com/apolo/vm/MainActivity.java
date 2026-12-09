@@ -49,7 +49,7 @@ public final class MainActivity extends Activity {
         root.addView(text("Downloads diretamente dos servidores oficiais das distribuições.", 13, 0xff9eacc2));
         for (Iso iso : ISOS) addIsoCard(iso);
         addSection("MOTOR DE VIRTUALIZAÇÃO");
-        TextView status = text("QEMU 10.0.2 + servidor SPICE: integração nativa em desenvolvimento. A execução será habilitada após o binário ARM64 e o cliente SPICE passarem pelos testes no dispositivo.", 13, 0xffffd18a);
+        TextView status = text("QEMU 10.0.2 • " + NativeEngine.probe() + " SPICE Client: integração pendente.", 13, 0xffffd18a);
         status.setPadding(dp(14), dp(12), dp(14), dp(12)); status.setBackgroundColor(0xff263246); root.addView(status);
         TextView footer = text("Apolo VM • Android ARM64 • versão 0.1.0", 11, 0xff75849b);
         footer.setPadding(0, dp(28), 0, 0); footer.setGravity(Gravity.CENTER); root.addView(footer);
