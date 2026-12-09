@@ -51,7 +51,7 @@ public final class MainActivity extends Activity {
         addSection("MOTOR DE VIRTUALIZAÇÃO");
         TextView status = text("QEMU 10.0.2 • " + NativeEngine.probe() + " SPICE Client: integração pendente.", 13, 0xffffd18a);
         status.setPadding(dp(14), dp(12), dp(14), dp(12)); status.setBackgroundColor(0xff263246); root.addView(status);
-        TextView footer = text("Apolo VM • Android ARM64 • versão 0.1.0", 11, 0xff75849b);
+        TextView footer = text("Apolo VM • Android ARM64 • versão 0.1.1", 11, 0xff75849b);
         footer.setPadding(0, dp(28), 0, 0); footer.setGravity(Gravity.CENTER); root.addView(footer);
     }
     private void addSection(String title) {
@@ -108,7 +108,7 @@ public final class MainActivity extends Activity {
                 TextView title = text(vm.optString("name"), 16, 0xfff5f7fb); title.setTypeface(null, 1); card.addView(title);
                 card.addView(text(String.format(Locale.ROOT, "%s • %d vCPU • %d MB RAM", vm.optString("arch"), vm.optInt("cpus", 2), vm.optInt("memoryMb", 2048)), 12, 0xff9eacc2));
                 Button start = button("Iniciar VM"); card.addView(start);
-                start.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("QEMU ainda não integrado")
+                start.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("QEMU 10.0.2 ainda não integrado")
                     .setMessage("O perfil foi salvo. A inicialização será liberada após a integração e validação do QEMU 10.0.2 ARM64 e do cliente SPICE.")
                     .setPositiveButton("OK", null).show());
             }
