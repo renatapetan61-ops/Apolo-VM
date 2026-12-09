@@ -68,7 +68,7 @@ cd "$SRC"
 curl -fL --retry 3 https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.45/pcre2-10.45.tar.gz -o pcre2.tar.gz
 tar -xzf pcre2.tar.gz
 cmake -S pcre2-10.45 -B pcre2-build \
-  -DCMAKE_TOOLCHAIN_FILE="$TC/../../../../build/cmake/android.toolchain.cmake" \
+  -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI="$ABI" -DANDROID_PLATFORM="android-$API" \
   -DCMAKE_INSTALL_PREFIX="$PREFIX" -DCMAKE_BUILD_TYPE=Release \
   -DBUILD_SHARED_LIBS=OFF -DPCRE2_BUILD_TESTS=OFF \
