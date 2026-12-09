@@ -115,6 +115,8 @@ if not match:
     raise SystemExit("SPICE Android patch: cannot parse shm_open call")
 indent = lines[idx][:len(lines[idx]) - len(lines[idx].lstrip())]
 shm_call = match.group(1)
+if shm_call.endswith("))"):
+    shm_call = shm_call[:-1]
 lines[idx:idx+1] = [
     indent + "#ifdef __ANDROID__",
     indent + 'fd = ASharedMemory_create("ApoloSPICEStats", shm_size);',
