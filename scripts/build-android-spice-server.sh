@@ -158,7 +158,8 @@ if idx is None:
 indent = lines[idx][:len(lines[idx]) - len(lines[idx].lstrip())]
 lines[idx:idx+1] = [indent + "#ifndef __ANDROID__", lines[idx], indent + "#endif"]
 path.write_text("\n".join(lines) + "\n")
-PYmeson setup build-android . \
+PY
+meson setup build-android . \
   --cross-file "$ROOT/android-arm64.ini" --prefix="$PREFIX" \
   --default-library=static -Dtests=false -Dgstreamer=no \
   -Dlz4=false -Dsasl=false -Dopus=disabled -Dsmartcard=disabled \
