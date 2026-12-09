@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(apolo_engine LANGUAGES CXX)
+add_library(apolo_engine SHARED engine_probe.cpp)
+target_compile_features(apolo_engine PRIVATE cxx_std_17)
+target_compile_options(apolo_engine PRIVATE -Wall -Wextra -Werror)
+target_link_libraries(apolo_engine PRIVATE android log dl)

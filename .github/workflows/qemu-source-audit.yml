@@ -1,0 +1,35 @@
+name: QEMU 10.0.2 SPICE source audit
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/QEMU-SPICE-ANDROID.md"
+      - "docs/NATIVE-ENGINE-STATUS.md"
+      - "scripts/audit-qemu-spice.sh"
+      - ".github/workflows/qemu-source-audit.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "docs/QEMU-SPICE-ANDROID.md"
+      - "docs/NATIVE-ENGINE-STATUS.md"
+      - "scripts/audit-qemu-spice.sh"
+      - ".github/workflows/qemu-source-audit.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: qemu-source-audit-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qemu-spice-configure:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install QEMU SPICE build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential ninja-build pkg-config python3 python3-venv \
+            libglib2.0-dev libpixman-1-dev libspice-server-dev libslirp-dev \
+            libfdt-dev libcap-ng-dev liburing-dev libusb-1.0-0-dev libaio-dev
+      - name: Download and configure official QEMU 10.0.2 with SPICE
+        run: bash scripts/audit-qemu-spice.sh
