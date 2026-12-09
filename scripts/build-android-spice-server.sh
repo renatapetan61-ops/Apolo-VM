@@ -141,7 +141,8 @@ if unlink_fn < 0 or idx < 0:
 line = "            shm_unlink(stat_file->shm_name);"
 source = source[:idx] + "#ifndef __ANDROID__\\n" + line + "\\n#endif" + source[idx+len(line):]
 path.write_text(source)
-PY# Android's realtime APIs are in libc, not a separate librt.
+PY
+# Android's realtime APIs are in libc, not a separate librt.
 # Provide a tiny ARM64 archive to satisfy SPICE's Linux-specific -lrt probe.
 # SPICE build-time code generation must execute natively on the runner.
 mkdir -p "$PREFIX/bin"
