@@ -62,6 +62,7 @@ cd libffi-3.4.8
 ./configure --host="$HOST" --prefix="$PREFIX" --disable-shared --enable-static --disable-docs
 make -j2
 make install
+pkg-config --modversion libffi
 cd "$SRC"
 
 # PCRE2 is GLib's regular-expression engine.
@@ -76,6 +77,7 @@ cmake -S pcre2-10.45 -B pcre2-build \
   -DPCRE2_SUPPORT_JIT=OFF -DPCRE2_STATIC_PIC=ON
 cmake --build pcre2-build --parallel 2
 cmake --install pcre2-build
+pkg-config --modversion libpcre2-8
 cd "$SRC"
 
 # GLib runtime foundation.
