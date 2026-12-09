@@ -36,7 +36,7 @@ jobs:
       - name: Install current Meson
         run: |
           python3 -m venv "$RUNNER_TEMP/meson-venv"
-          "$RUNNER_TEMP/meson-venv/bin/pip" install --disable-pip-version-check "meson>=1.4,<2"
+          "$RUNNER_TEMP/meson-venv/bin/pip" install --disable-pip-version-check "meson>=1.4,<2" pyparsing
           echo "$RUNNER_TEMP/meson-venv/bin" >> "$GITHUB_PATH"
       - name: Build Pixman dependency
         env:
@@ -73,7 +73,7 @@ jobs:
       - name: Install current Meson
         run: |
           python3 -m venv "$RUNNER_TEMP/meson-venv"
-          "$RUNNER_TEMP/meson-venv/bin/pip" install --disable-pip-version-check "meson>=1.4,<2"
+          "$RUNNER_TEMP/meson-venv/bin/pip" install --disable-pip-version-check "meson>=1.4,<2" pyparsing
           echo "$RUNNER_TEMP/meson-venv/bin" >> "$GITHUB_PATH"
       - name: Download GLib, Pixman and SPICE Protocol foundation
         uses: actions/download-artifact@v4
