@@ -99,65 +99,66 @@ echo "0.16.0" > .tarball-version
 # SPICE's in-process statistics mapping. The final native link must add -landroid.
 python3 - <<'PY'
 from pathlib import Path
+import re
 path = Path("server/stat-file.c")
-source = path.read_text()
-source = source.replace(
-    "#include <sys/mman.h>",
-    "#include <sys/mman.h>\\n#ifdef __ANDROID__\\n#include <android/sharedmem.h>\\n#endif",
-    1,
-)
-old = """        shm_unlink(stat_file->shm_name);
-        if ((fd = shm_open(stat_file->shm_name, O_CREAT | O_RDWR, 0444)) == -1) {
-            spice_error("statistics shm_open failed, %s", strerror(errno));
-            goto cleanup;
-        }
-        if (ftruncate(fd, shm_size) == -1) {
-            close(fd);
-            spice_error("statistics ftruncate failed, %s", strerror(errno));
-            goto cleanup;
-        }
-"""
-new = """#ifdef __ANDROID__
-        fd = ASharedMemory_create("ApoloSPICEStats", shm_size);
-#else
-        shm_unlink(stat_file->shm_name);
-        fd = shm_open(stat_file->shm_name, O_CREAT | O_RDWR, 0444);
-#endif
-        if (fd == -1) {
-            spice_error("statistics shared-memory creation failed, %s", strerror(errno));
-            goto cleanup;
-        }
-#ifndef __ANDROID__
-        if (ftruncate(fd, shm_size) == -1) {
-            close(fd);
-            spice_error("statistics ftruncate failed, %s", strerror(errno));
-            goto cleanup;
-        }
-#endif
-"""
-if old not in source:
-    raise SystemExit("SPICE Android patch: shared-memory creation block not found")
-source = source.replace(old, new, 1)
-old_unlink = """        if (stat_file->shm_name) {
-            shm_unlink(stat_file->shm_name);
-            g_free(stat_file->shm_name);
-            stat_file->shm_name = NULL;
-        }
-"""
-new_unlink = """        if (stat_file->shm_name) {
-#ifndef __ANDROID__
-            shm_unlink(stat_file->shm_name);
-#endif
-            g_free(stat_file->shm_name);
-            stat_file->shm_name = NULL;
-        }
-"""
-if old_unlink not in source:
-    raise SystemExit("SPICE Android patch: unlink block not found")
-source = source.replace(old_unlink, new_unlink, 1)
-path.write_text(source)
-PY
-meson setup build-android . \
+lines = path.read_text().splitlines()
+if "#include <android/sharedmem.h>" not in lines:
+    idx = lines.index("#include <sys/mman.h>") + 1
+    lines[idx:idx] = ["#ifdef __ANDROID__", "#include <android/sharedmem.h>", "#endif"]
+
+# Replace the POSIX shm_open allocation with Android's sized shared-memory API.
+idx = next((i for i, line in enumerate(lines) if "if ((fd = shm_open(" in line), None)
+if idx is None:
+    raise SystemExit("SPICE Android patch: shm_open allocation line not found")
+match = re.search(r"fd\s*=\s*(shm_open\(.*\))", lines[idx])
+if not match:
+    raise SystemExit("SPICE Android patch: cannot parse shm_open call")
+indent = lines[idx][:len(lines[idx]) - len(lines[idx].lstrip())]
+shm_call = match.group(1)
+lines[idx:idx+1] = [
+    indent + "#ifdef __ANDROID__",
+    indent + 'fd = ASharedMemory_create("ApoloSPICEStats", shm_size);',
+    indent + "#else",
+    indent + "fd = " + shm_call + ";",
+    indent + "#endif",
+    indent + "if (fd == -1) {",
+]
+
+# POSIX shm_unlink is only needed on non-Android targets.
+idx = next((i for i, line in enumerate(lines) if "shm_unlink(stat_file->shm_name);" in line), None)
+if idx is None:
+    raise SystemExit("SPICE Android patch: shm_unlink line not found")
+indent = lines[idx][:len(lines[idx]) - len(lines[idx].lstrip())]
+lines[idx:idx+1] = [indent + "#ifndef __ANDROID__", lines[idx], indent + "#endif"]
+
+# Android ASharedMemory_create already receives the required size.
+idx = next((i for i, line in enumerate(lines) if "if (ftruncate(fd, shm_size)" in line), None)
+if idx is None:
+    raise SystemExit("SPICE Android patch: ftruncate block not found")
+indent = lines[idx][:len(lines[idx]) - len(lines[idx].lstrip())]
+depth = 0
+end = None
+for j in range(idx, len(lines)):
+    depth += lines[j].count("{") - lines[j].count("}")
+    if j > idx and depth == 0:
+        end = j
+        break
+if end is None:
+    raise SystemExit("SPICE Android patch: ftruncate block is unbalanced")
+lines[idx:idx] = [indent + "#ifndef __ANDROID__"]
+lines.insert(end + 1, indent + "#endif")
+
+# stat_file_unlink must not call the unavailable POSIX shm_unlink on Android.
+unlink_fn = next((i for i, line in enumerate(lines) if "void stat_file_unlink(" in line), None)
+if unlink_fn is None:
+    raise SystemExit("SPICE Android patch: stat_file_unlink function not found")
+idx = next((i for i in range(unlink_fn, len(lines)) if "shm_unlink(stat_file->shm_name);" in lines[i]), None)
+if idx is None:
+    raise SystemExit("SPICE Android patch: unlink function call not found")
+indent = lines[idx][:len(lines[idx]) - len(lines[idx].lstrip())]
+lines[idx:idx+1] = [indent + "#ifndef __ANDROID__", lines[idx], indent + "#endif"]
+path.write_text("\n".join(lines) + "\n")
+PYmeson setup build-android . \
   --cross-file "$ROOT/android-arm64.ini" --prefix="$PREFIX" \
   --default-library=static -Dtests=false -Dgstreamer=no \
   -Dlz4=false -Dsasl=false -Dopus=disabled -Dsmartcard=disabled \
