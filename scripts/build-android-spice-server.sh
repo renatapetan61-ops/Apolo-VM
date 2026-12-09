@@ -159,6 +159,13 @@ indent = lines[idx][:len(lines[idx]) - len(lines[idx].lstrip())]
 lines[idx:idx+1] = [indent + "#ifndef __ANDROID__", lines[idx], indent + "#endif"]
 path.write_text("\n".join(lines) + "\n")
 PY
+# Android's realtime APIs are in libc, not a separate librt.
+# Provide a tiny ARM64 archive to satisfy SPICE's Linux-specific -lrt probe.
+mkdir -p "$PREFIX/lib"
+printf 'void apolo_android_rt_compat(void) {}\\n' > "$ROOT/rt-compat.c"
+"$CC" -c "$ROOT/rt-compat.c" -o "$ROOT/rt-compat.o"
+"$AR" rcs "$PREFIX/lib/librt.a" "$ROOT/rt-compat.o"
+
 meson setup build-android . \
   --cross-file "$ROOT/android-arm64.ini" --prefix="$PREFIX" \
   --default-library=static -Dtests=false -Dgstreamer=no \
