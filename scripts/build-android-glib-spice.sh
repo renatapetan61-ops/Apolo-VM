@@ -85,7 +85,7 @@ curl -fL --retry 3 https://download.gnome.org/sources/glib/2.84/glib-2.84.4.tar.
 tar -xJf glib.tar.xz
 meson setup glib-2.84.4/build-android glib-2.84.4 \
   --cross-file "$ROOT/android-arm64.ini" --prefix="$PREFIX" \
-  --default-library=static -Diconv=libc \
+  --default-library=static \
   -Dtests=false -Dinstalled_tests=false -Dintrospection=disabled \
   -Dgtk_doc=false -Dman-pages=disabled -Dselinux=disabled \
   -Dlibmount=disabled -Dsysprof=disabled -Dnls=disabled \
