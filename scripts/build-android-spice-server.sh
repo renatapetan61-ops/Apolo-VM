@@ -162,7 +162,7 @@ PY
 # Android's realtime APIs are in libc, not a separate librt.
 # Provide a tiny ARM64 archive to satisfy SPICE's Linux-specific -lrt probe.
 mkdir -p "$PREFIX/lib"
-printf 'void apolo_android_rt_compat(void) {}\\n' > "$ROOT/rt-compat.c"
+printf 'void apolo_android_rt_compat(void) {}\n' > "$ROOT/rt-compat.c"
 "$CC" -c "$ROOT/rt-compat.c" -o "$ROOT/rt-compat.o"
 "$AR" rcs "$PREFIX/lib/librt.a" "$ROOT/rt-compat.o"
 
