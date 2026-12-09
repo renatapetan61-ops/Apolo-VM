@@ -161,6 +161,12 @@ path.write_text("\n".join(lines) + "\n")
 PY
 # Android's realtime APIs are in libc, not a separate librt.
 # Provide a tiny ARM64 archive to satisfy SPICE's Linux-specific -lrt probe.
+# SPICE build-time code generation must execute natively on the runner.
+mkdir -p "$PREFIX/bin"
+GLIB_MKENUMS_HOST="$(command -v glib-mkenums)"
+test -x "$GLIB_MKENUMS_HOST"
+ln -sf "$GLIB_MKENUMS_HOST" "$PREFIX/bin/glib-mkenums"
+
 mkdir -p "$PREFIX/lib"
 printf 'void apolo_android_rt_compat(void) {}\n' > "$ROOT/rt-compat.c"
 "$CC" -c "$ROOT/rt-compat.c" -o "$ROOT/rt-compat.o"
