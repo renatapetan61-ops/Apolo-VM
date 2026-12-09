@@ -80,6 +80,28 @@ cmake --install pcre2-build
 pkg-config --modversion libpcre2-8
 cd "$SRC"
 
+# Android's bionic libc does not provide the GNU iconv interface GLib probes.
+curl -fL --retry 3 https://ftp.gnu.org/pub/gnu/libiconv/libiconv-1.18.tar.gz -o libiconv.tar.gz
+tar -xzf libiconv.tar.gz
+cd libiconv-1.18
+./configure --host="$HOST" --prefix="$PREFIX" --disable-shared --enable-static
+make -j2
+make install
+mkdir -p "$PREFIX/lib/pkgconfig"
+cat > "$PREFIX/lib/pkgconfig/iconv.pc" <<EOF
+prefix=$PREFIX
+exec_prefix=\${prefix}
+libdir=\${prefix}/lib
+includedir=\${prefix}/include
+Name: iconv
+Description: GNU iconv for Android
+Version: 1.18
+Libs: -L\${libdir} -liconv
+Cflags: -I\${includedir}
+EOF
+pkg-config --modversion iconv
+cd "$SRC"
+
 # GLib runtime foundation.
 curl -fL --retry 3 https://download.gnome.org/sources/glib/2.84/glib-2.84.4.tar.xz -o glib.tar.xz
 tar -xJf glib.tar.xz
@@ -104,6 +126,7 @@ meson compile -C spice-protocol-0.14.5/build-android
 meson install -C spice-protocol-0.14.5/build-android
 
 test -f "$PREFIX/lib/libffi.a"
+test -f "$PREFIX/lib/libiconv.a"
 test -f "$PREFIX/lib/libpcre2-8.a"
 test -f "$PREFIX/lib/libglib-2.0.a"
 test -f "$PREFIX/lib/libgobject-2.0.a"
