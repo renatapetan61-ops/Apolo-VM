@@ -95,6 +95,23 @@ curl -fL --retry 3 https://www.spice-space.org/download/releases/spice-0.16.0.ta
 tar -xjf spice-server.tar.bz2
 cd spice-0.16.0
 echo "0.16.0" > .tarball-version
+# Android bionic provides clock_gettime and related realtime APIs from libc;
+# there is no separate librt.so. Replace the Linux-only Meson probe dependency.
+python3 - <<'PY'
+from pathlib import Path
+path = Path("meson.build")
+lines = path.read_text().splitlines()
+patched = False
+for index, line in enumerate(lines):
+    if "find_library('rt'" in line or 'find_library("rt"' in line:
+        indent = line[:len(line) - len(line.lstrip())]
+        variable = line.split("=", 1)[0].strip()
+        lines[index] = f"{indent}{variable} = declare_dependency()"
+        patched = True
+if not patched:
+    raise SystemExit("Android patch failed: librt Meson dependency line not found")
+path.write_text("\\n".join(lines) + "\\n")
+PY
 meson setup build-android . \
   --cross-file "$ROOT/android-arm64.ini" --prefix="$PREFIX" \
   --default-library=static -Dtests=false -Dgstreamer=no \
