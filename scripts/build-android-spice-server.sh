@@ -95,29 +95,68 @@ curl -fL --retry 3 https://www.spice-space.org/download/releases/spice-0.16.0.ta
 tar -xjf spice-server.tar.bz2
 cd spice-0.16.0
 echo "0.16.0" > .tarball-version
-# Android bionic exposes POSIX shared-memory calls via sys/mman.h.
+# Android has no POSIX shm_open API; use the NDK ASharedMemory API for
+# SPICE's in-process statistics mapping. The final native link must add -landroid.
 python3 - <<'PY'
 from pathlib import Path
 path = Path("server/stat-file.c")
 source = path.read_text()
-if "#include <sys/mman.h>" not in source:
-    lines = source.splitlines()
-    index = next((i for i, line in enumerate(lines) if line.startswith("#include")), None)
-    if index is None:
-        raise SystemExit("SPICE Android patch: include block not found")
-    lines.insert(index, "#include <sys/mman.h>")
-    path.write_text("\\n".join(lines) + "\\n")
+source = source.replace(
+    "#include <sys/mman.h>",
+    "#include <sys/mman.h>\\n#ifdef __ANDROID__\\n#include <android/sharedmem.h>\\n#endif",
+    1,
+)
+old = """        shm_unlink(stat_file->shm_name);
+        if ((fd = shm_open(stat_file->shm_name, O_CREAT | O_RDWR, 0444)) == -1) {
+            spice_error("statistics shm_open failed, %s", strerror(errno));
+            goto cleanup;
+        }
+        if (ftruncate(fd, shm_size) == -1) {
+            close(fd);
+            spice_error("statistics ftruncate failed, %s", strerror(errno));
+            goto cleanup;
+        }
+"""
+new = """#ifdef __ANDROID__
+        fd = ASharedMemory_create("ApoloSPICEStats", shm_size);
+#else
+        shm_unlink(stat_file->shm_name);
+        fd = shm_open(stat_file->shm_name, O_CREAT | O_RDWR, 0444);
+#endif
+        if (fd == -1) {
+            spice_error("statistics shared-memory creation failed, %s", strerror(errno));
+            goto cleanup;
+        }
+#ifndef __ANDROID__
+        if (ftruncate(fd, shm_size) == -1) {
+            close(fd);
+            spice_error("statistics ftruncate failed, %s", strerror(errno));
+            goto cleanup;
+        }
+#endif
+"""
+if old not in source:
+    raise SystemExit("SPICE Android patch: shared-memory creation block not found")
+source = source.replace(old, new, 1)
+old_unlink = """        if (stat_file->shm_name) {
+            shm_unlink(stat_file->shm_name);
+            g_free(stat_file->shm_name);
+            stat_file->shm_name = NULL;
+        }
+"""
+new_unlink = """        if (stat_file->shm_name) {
+#ifndef __ANDROID__
+            shm_unlink(stat_file->shm_name);
+#endif
+            g_free(stat_file->shm_name);
+            stat_file->shm_name = NULL;
+        }
+"""
+if old_unlink not in source:
+    raise SystemExit("SPICE Android patch: unlink block not found")
+source = source.replace(old_unlink, new_unlink, 1)
+path.write_text(source)
 PY
-# Android bionic exports realtime APIs from libc and has no separate librt.
-# A zero-member archive satisfies upstream's Linux-oriented -lrt probe safely.
-mkdir -p "$PREFIX/lib"
-"$AR" rcs "$PREFIX/lib/librt.a"
-# GLib's .pc exports a target-prefix path for this build-time generator.
-# SPICE needs a native executable, so redirect it to the runner's host tool.
-mkdir -p "$PREFIX/bin"
-GLIB_MKENUMS_HOST="$(command -v glib-mkenums)"
-test -x "$GLIB_MKENUMS_HOST"
-ln -sf "$GLIB_MKENUMS_HOST" "$PREFIX/bin/glib-mkenums"
 meson setup build-android . \
   --cross-file "$ROOT/android-arm64.ini" --prefix="$PREFIX" \
   --default-library=static -Dtests=false -Dgstreamer=no \
