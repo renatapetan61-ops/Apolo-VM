@@ -49,10 +49,10 @@ needs_exe_wrapper = true
 pkg_config_libdir = ['$PREFIX/lib/pkgconfig', '$PREFIX/share/pkgconfig']
 
 [built-in options]
-c_args = ['-fPIC', '-D_FILE_OFFSET_BITS=64']
-cpp_args = ['-fPIC', '-D_FILE_OFFSET_BITS=64']
-c_link_args = ['-Wl,-z,max-page-size=16384']
-cpp_link_args = ['-Wl,-z,max-page-size=16384']
+c_args = ['-fPIC', '-D_FILE_OFFSET_BITS=64', '-I$PREFIX/include']
+cpp_args = ['-fPIC', '-D_FILE_OFFSET_BITS=64', '-I$PREFIX/include']
+c_link_args = ['-L$PREFIX/lib', '-Wl,-z,max-page-size=16384']
+cpp_link_args = ['-L$PREFIX/lib', '-Wl,-z,max-page-size=16384']
 EOF
 
 cd "$SRC"
