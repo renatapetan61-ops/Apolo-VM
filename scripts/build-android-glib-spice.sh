@@ -122,7 +122,7 @@ curl -fL --retry 3 https://www.spice-space.org/download/releases/spice-protocol-
 tar -xJf spice-protocol.tar.xz
 meson setup spice-protocol-0.14.5/build-android spice-protocol-0.14.5 \
   --cross-file "$ROOT/android-arm64.ini" --prefix="$PREFIX" \
-  --default-library=static -Dtests=false
+  --default-library=static
 meson compile -C spice-protocol-0.14.5/build-android
 meson install -C spice-protocol-0.14.5/build-android
 
