@@ -12,17 +12,41 @@ Official references:
 - QEMU detached signature: https://download.qemu.org/qemu-10.0.2.tar.xz.sig
 - Release announcement: https://lists.gnu.org/archive/html/qemu-devel/2025-05/msg06679.html
 
+## Android ARM64 dependency baseline — verified in CI
+
+Built with Android NDK 27.2.12479018, API 26, ABI `arm64-v8a`:
+
+- Pixman 0.44.2
+- GLib and required foundation dependencies
+- SPICE Protocol
+- OpenSSL 3.5.4, zlib 1.3.1, libjpeg-turbo 3.1.3
+- SPICE Server 0.16.0
+
+The SPICE Server Android patch replaces its POSIX named shared-memory allocation in `server/stat-file.c` with:
+1. `ASharedMemory_create("ApoloSPICEStats", shm_size)`;
+2. `mmap(..., PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0)`;
+3. closing the descriptor after mapping, while the shared mapping remains valid.
+
+The POSIX `shm_open`/`shm_unlink` implementation remains in the non-Android branch. Android links against `libandroid` (`-landroid`). The desktop `reds_stat` diagnostic is not used on Android because it enumerates `/dev/shm`; SPICE statistics are disabled in this mobile configuration.
+
+Successful ARM64 build and artifacts:
+- https://github.com/renatapetan61-ops/Apolo-VM/actions/runs/48588682474
+- SPICE Server sysroot: https://github.com/renatapetan61-ops/Apolo-VM/actions/runs/48588682474/artifacts/16425722726
+- GLib/Pixman/SPICE Protocol foundation: https://github.com/renatapetan61-ops/Apolo-VM/actions/runs/48588682474/artifacts/16425163847
+
+This is a successful cross-compilation of the static SPICE Server library, not yet a running server or a complete Android app integration.
+
 ## Proven Android-native QEMU reference
 
 The QubeVM project demonstrates a native Android integration model: QEMU is built as shared libraries for arm64-v8a with the Android NDK, Meson/Ninja, GLib, pixman, and Android compatibility shims. Its developer guide documents host ABI selection, guest target selection, and a JNI/native-library packaging layout:
 - https://github.com/rhn-1k/QubeVM
 - https://github.com/rhn-1k/QubeVM/blob/main/README.developers
 
-Important limitation: QubeVM's current native build files explicitly leave SPICE disabled/TODO. Its QEMU Android port is therefore a useful build reference, not an already working QEMU+SPICE solution. The Apolo VM port must adapt the Android compatibility layer to the pinned 10.0.2 source and add/build the SPICE server dependencies.
+Important limitation: QubeVM's current native build files explicitly leave SPICE disabled/TODO. Its QEMU Android port is therefore a useful build reference, not an already working QEMU+SPICE solution. The Apolo VM port must adapt the Android compatibility layer to the pinned 10.0.2 source and link the SPICE server dependency stack built above.
 
 For the Android display client, aSPICE is a second concrete reference:
 - https://github.com/iiordanov/remote-desktop-clients
-- Its Android JNI build links spice-client-glib and contains Android SPICE display/input glue. The upstream project documents a multi-hour NDK/GStreamer dependency build. Reuse/adaptation must preserve its license notices and dependency licenses.
+- Its Android JNI build links spice-client-glib and contains Android SPICE display/input glue. Reuse/adaptation must preserve its license notices and dependency licenses.
 
 ## Pinned engine
 
@@ -36,19 +60,9 @@ Initial accelerator: TCG. Android ARM64 does not guarantee /dev/kvm access. Prob
 
 ## Build strategy
 
-Build for Android arm64-v8a using the Android NDK toolchain and a consistent API-level sysroot. Build GLib, pixman, zlib, spice-protocol, and spice-server for the same ABI before configuring QEMU. Disable desktop GTK/SDL display backends; the app owns rendering through the Android SPICE client.
+Build for Android arm64-v8a using the Android NDK toolchain and a consistent API-level sysroot. The dependency baseline above is ready for the QEMU cross-build. Disable desktop GTK/SDL display backends; the app owns rendering through the Android SPICE client.
 
-Representative Linux-host configure intent (not a complete Android cross-build):
-
-~~~sh
-../qemu-10.0.2/configure \
-  --target-list=aarch64-softmmu,x86_64-softmmu \
-  --enable-spice \
-  --disable-gtk --disable-sdl --disable-opengl \
-  --disable-werror
-~~~
-
-The actual Android build still needs an NDK cross file, dependency prefixes, Meson cross configuration, and Android portability patches. CI must produce and execute the binary on ARM64 Android before the engine can be marked ready.
+The actual Android QEMU build still needs an NDK cross file, QEMU-specific portability patches, shared-library link configuration, firmware packaging, and runtime tests.
 
 ## SPICE launch profile
 
