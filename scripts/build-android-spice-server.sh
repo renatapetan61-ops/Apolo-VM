@@ -157,7 +157,8 @@ if n != 2:
     raise SystemExit(f"SPICE Android patch: expected 2 shm_unlink calls, found {n}")
 
 path.write_text(source)
-PY# Android's realtime APIs are in libc, not a separate librt.
+PY
+# Android's realtime APIs are in libc, not a separate librt.
 # Provide a tiny ARM64 archive to satisfy SPICE's Linux-specific -lrt probe.
 # SPICE build-time code generation must execute natively on the runner.
 mkdir -p "$PREFIX/bin"
