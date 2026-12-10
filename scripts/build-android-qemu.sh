@@ -62,8 +62,8 @@ mkdir build-android
 cd build-android
 ../configure \
   --target-list=aarch64-softmmu,x86_64-softmmu \
-  --cross-prefix="$TC/bin/aarch64-linux-android-" \
-  --cc="$CC" --host-cc=cc --cpu=aarch64 \
+  --cc="$CC" --host-cc=cc --ar="$AR" --ranlib="$RANLIB" \
+  --strip="$STRIP" --nm="$TC/bin/llvm-nm" --cpu=aarch64 \
   --enable-tcg --enable-spice \
   --disable-gtk --disable-sdl --disable-opengl --disable-vnc \
   --disable-docs --disable-tools --disable-guest-agent \
