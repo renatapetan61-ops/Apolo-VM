@@ -35,7 +35,15 @@ export LDFLAGS="-L$SYSROOT/lib -Wl,-z,max-page-size=16384 -landroid"
 export PKG_CONFIG_PATH="$SYSROOT/lib/pkgconfig:$SYSROOT/share/pkgconfig"
 export PKG_CONFIG_LIBDIR="$PKG_CONFIG_PATH"
 export PKG_CONFIG_SYSROOT_DIR=""
-export PATH="$TC/bin:$PATH"
+# QEMU configure discovers binutils by prefixing their tool names.
+# Map the NDK's LLVM tools to the target-prefixed names QEMU expects.
+mkdir -p "$WORK/bin"
+for tool in ar ranlib strip nm objcopy objdump readelf; do
+  ln -sf "$TC/bin/llvm-$tool" "$WORK/bin/aarch64-linux-android-$tool"
+done
+ln -sf "$CC" "$WORK/bin/aarch64-linux-android-gcc"
+ln -sf "$CXX" "$WORK/bin/aarch64-linux-android-g++"
+export PATH="$WORK/bin:$TC/bin:$PATH"
 
 # QEMU and Meson must see the static dependency closure, not just the top-level
 # spice-server archive. This wrapper asks pkgconf to emit Libs.private as well.
@@ -62,8 +70,8 @@ mkdir build-android
 cd build-android
 ../configure \
   --target-list=aarch64-softmmu,x86_64-softmmu \
-  --cc="$CC" --host-cc=cc --ar="$AR" --ranlib="$RANLIB" \
-  --strip="$STRIP" --nm="$TC/bin/llvm-nm" --cpu=aarch64 \
+  --cross-prefix="$WORK/bin/aarch64-linux-android-" \
+  --cc="$CC" --host-cc=cc --cpu=aarch64 \
   --enable-tcg --enable-spice \
   --disable-gtk --disable-sdl --disable-opengl --disable-vnc \
   --disable-docs --disable-tools --disable-guest-agent \
