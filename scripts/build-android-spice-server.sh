@@ -106,14 +106,14 @@ source = path.read_text()
 if "#include <android/sharedmem.h>" not in source:
     source = source.replace(
         "#include <sys/mman.h>",
-        "#include <sys/mman.h>\\n#ifdef __ANDROID__\\n#include <android/sharedmem.h>\\n#endif",
+        "#include <sys/mman.h>\n#ifdef __ANDROID__\n#include <android/sharedmem.h>\n#endif",
         1,
     )
 
 source, n = re.subn(
-    r"(?m)^(?P<i>[ \\t]*)int fd;[ \\t]*$",
-    lambda m: m.group("i") + "#ifndef __ANDROID__\\n" + m.group("i") +
-              "int fd;\\n" + m.group("i") + "#endif",
+    r"(?m)^(?P<i>[ \t]*)int fd;[ \t]*$",
+    lambda m: m.group("i") + "#ifndef __ANDROID__\n" + m.group("i") +
+              "int fd;\n" + m.group("i") + "#endif",
     source, count=1,
 )
 if n != 1:
@@ -122,8 +122,8 @@ if n != 1:
 # Replace the complete POSIX shm allocation sequence with an Android
 # ASharedMemory file descriptor mapped with MAP_SHARED.
 pattern = re.compile(
-    r"(?ms)^(?P<i>[ \\t]*)shm_unlink\\(stat_file->shm_name\\);\\s*"
-    r"(?P<body>if \\(\\(fd = shm_open\\(.*?^ (?P=i)close\\(fd\\);)"
+    r"(?ms)^(?P<i>[ \t]*)shm_unlink\(stat_file->shm_name\);\s*"
+    r"(?P<body>if \(\(fd = shm_open\(.*?^ (?P=i)close\(fd\);)"
 )
 m = pattern.search(source)
 if not m:
@@ -132,12 +132,12 @@ if not m:
     start = source.find("shm_open(stat_file->shm_name")
     if start < 0:
         raise SystemExit("SPICE Android patch: shm_open call not found")
-    line_start = source.rfind("\\n", 0, start) + 1
-    close = re.search(r"(?m)^[ \\t]*close\\(fd\\);", source[start:])
+    line_start = source.rfind("\n", 0, start) + 1
+    close = re.search(r"(?m)^[ \t]*close\(fd\);", source[start:])
     if not close:
         raise SystemExit("SPICE Android patch: close(fd) after shm_open not found")
     end = start + close.end()
-    indent = re.match(r"[ \\t]*", source[line_start:]).group(0)
+    indent = re.match(r"[ \t]*", source[line_start:]).group(0)
     old = source[line_start:end]
 else:
     indent = m.group("i")
@@ -145,32 +145,33 @@ else:
     old = source[line_start:end]
 
 android = (
-    indent + "#ifdef __ANDROID__\\n"
-    + indent + "int fd = ASharedMemory_create(\"ApoloSPICEStats\", shm_size);\\n"
-    + indent + "if (fd < 0) {\\n"
-    + indent + "    spice_error(\"statistics ASharedMemory_create failed, %s\", strerror(errno));\\n"
-    + indent + "    goto cleanup;\\n"
-    + indent + "}\\n"
-    + indent + "stat_file->stat = (SpiceStat *)mmap(NULL, shm_size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);\\n"
-    + indent + "close(fd);\\n"
-    + indent + "#else\\n"
-    + old + "\\n"
+    indent + "#ifdef __ANDROID__\n"
+    + indent + "int fd = ASharedMemory_create(\"ApoloSPICEStats\", shm_size);\n"
+    + indent + "if (fd < 0) {\n"
+    + indent + "    spice_error(\"statistics ASharedMemory_create failed, %s\", strerror(errno));\n"
+    + indent + "    goto cleanup;\n"
+    + indent + "}\n"
+    + indent + "stat_file->stat = (SpiceStat *)mmap(NULL, shm_size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);\n"
+    + indent + "close(fd);\n"
+    + indent + "#else\n"
+    + old + "\n"
     + indent + "#endif"
 )
 source = source[:line_start] + android + source[end:]
 
 # Android ashmem objects are anonymous descriptors, not POSIX named shm.
 source, n = re.subn(
-    r"(?m)^(?P<i>[ \\t]*)shm_unlink\\(stat_file->shm_name\\);",
-    lambda m: m.group("i") + "#ifndef __ANDROID__\\n" + m.group(0) +
-              "\\n" + m.group("i") + "#endif",
+    r"(?m)^(?P<i>[ \t]*)shm_unlink\(stat_file->shm_name\);",
+    lambda m: m.group("i") + "#ifndef __ANDROID__\n" + m.group(0) +
+              "\n" + m.group("i") + "#endif",
     source,
 )
 if n < 2:
     raise SystemExit(f"SPICE Android patch: expected allocation and cleanup shm_unlink, found {n}")
 
 path.write_text(source)
-PY# Android's realtime APIs are in libc, not a separate librt.
+PY
+# Android's realtime APIs are in libc, not a separate librt.
 # Provide a tiny ARM64 archive to satisfy SPICE's Linux-specific -lrt probe.
 # SPICE build-time code generation must execute natively on the runner.
 mkdir -p "$PREFIX/bin"
