@@ -107,3 +107,11 @@ Build the native payload for arm64-v8a first. Linker flags must support 16 KiB m
 8. Verify storage permissions, low-memory behavior, and thermal throttling.
 
 Until all gates pass, VM profiles and ISO downloads are usable, but VM execution must remain visibly disabled.
+
+## QEMU Android cross-build implementation (first ARM64 pass)
+
+The build branch is `feature/qemu-10.0.2-android-arm64`. Its workflow uses the completed SPICE Server sysroot artifact from run `48588682474` (artifact `apolo-spice-server-android-arm64`, 80,978,774 bytes; valid until 2026-12-24), then builds the official pinned QEMU 10.0.2 source with NDK 27.2.12479018, Android API 26, and ABI `arm64-v8a`.
+
+The requested guest targets are `aarch64-softmmu` and `x86_64-softmmu`; TCG and SPICE are explicitly enabled. Desktop display backends, KVM, Xen, and unrelated host integrations are disabled. The initial CI payload is two Android ARM64 system-emulation executables plus SHA-256 metadata. It is not yet the final app integration: QEMU's executable output must be launched under the app process through a controlled JNI/process lifecycle, while `libapolo_engine.so` remains the JNI bridge. Do not fabricate `libqemu-system-*.so` by renaming executable files.
+
+The first cross-build is also the portability probe. Any Bionic/NDK compile or link failures must be fixed as explicit, version-pinned Android patches and rerun before packaging. SPICE is only accepted when QEMU's generated configuration confirms `CONFIG_SPICE=y`; TCG is only accepted when it confirms `CONFIG_TCG=y`. The artifact is not accepted as a working VM engine until on-device version/help, ARM64 boot, x86_64 boot, SPICE display/input and clean shutdown tests pass.
