@@ -119,33 +119,20 @@ source, n = re.subn(
 if n != 1:
     raise SystemExit("SPICE Android patch: fd declaration not found")
 
-# Replace the complete POSIX shm allocation sequence with an Android
-# ASharedMemory file descriptor mapped with MAP_SHARED.
-pattern = re.compile(
-    r"(?ms)^(?P<i>[ \t]*)shm_unlink\(stat_file->shm_name\);\s*"
-    r"(?P<body>if \(\(fd = shm_open\(.*?^ (?P=i)close\(fd\);)"
-)
-m = pattern.search(source)
-if not m:
-    # Some release tarballs indent the first statement differently; locate
-    # shm_open and consume through its matching close(fd) line.
-    start = source.find("shm_open(stat_file->shm_name")
-    if start < 0:
-        raise SystemExit("SPICE Android patch: shm_open call not found")
-    line_start = source.rfind("\n", 0, start) + 1
-    close = re.search(r"(?m)^[ \t]*close\(fd\);", source[start:])
-    if not close:
-        raise SystemExit("SPICE Android patch: close(fd) after shm_open not found")
-    end = start + close.end()
-    indent = re.match(r"[ \t]*", source[line_start:]).group(0)
-    old = source[line_start:end]
-else:
-    indent = m.group("i")
-    line_start, end = m.start(), m.end()
-    old = source[line_start:end]
-
-android = (
+# Replace from the first shm_unlink through the complete POSIX mapping setup,
+# ending immediately before the common MAP_FAILED check.
+start = source.find("shm_unlink(stat_file->shm_name);")
+if start < 0:
+    raise SystemExit("SPICE Android patch: allocation shm_unlink not found")
+line_start = source.rfind("\n", 0, start) + 1
+end = source.find("if (stat_file->stat == (SpiceStat *)MAP_FAILED)", start)
+if end < 0:
+    raise SystemExit("SPICE Android patch: common mmap failure check not found")
+indent = re.match(r"[ \t]*", source[line_start:]).group(0)
+posix = source[line_start:end]
+replacement = (
     indent + "#ifdef __ANDROID__\n"
+    + indent + "/* ASharedMemory_create returns an fd for a MAP_SHARED region. */\n"
     + indent + "int fd = ASharedMemory_create(\"ApoloSPICEStats\", shm_size);\n"
     + indent + "if (fd < 0) {\n"
     + indent + "    spice_error(\"statistics ASharedMemory_create failed, %s\", strerror(errno));\n"
@@ -154,24 +141,23 @@ android = (
     + indent + "stat_file->stat = (SpiceStat *)mmap(NULL, shm_size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);\n"
     + indent + "close(fd);\n"
     + indent + "#else\n"
-    + old + "\n"
-    + indent + "#endif"
+    + posix
+    + indent + "#endif\n"
 )
-source = source[:line_start] + android + source[end:]
+source = source[:line_start] + replacement + source[end:]
 
-# Android ashmem objects are anonymous descriptors, not POSIX named shm.
+# ASharedMemory is anonymous; only the POSIX branch can unlink a name.
 source, n = re.subn(
     r"(?m)^(?P<i>[ \t]*)shm_unlink\(stat_file->shm_name\);",
     lambda m: m.group("i") + "#ifndef __ANDROID__\n" + m.group(0) +
               "\n" + m.group("i") + "#endif",
     source,
 )
-if n < 2:
-    raise SystemExit(f"SPICE Android patch: expected allocation and cleanup shm_unlink, found {n}")
+if n != 2:
+    raise SystemExit(f"SPICE Android patch: expected 2 shm_unlink calls, found {n}")
 
 path.write_text(source)
-PY
-# Android's realtime APIs are in libc, not a separate librt.
+PY# Android's realtime APIs are in libc, not a separate librt.
 # Provide a tiny ARM64 archive to satisfy SPICE's Linux-specific -lrt probe.
 # SPICE build-time code generation must execute natively on the runner.
 mkdir -p "$PREFIX/bin"
