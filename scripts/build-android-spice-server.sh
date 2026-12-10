@@ -163,7 +163,7 @@ path.write_text(source)
 # can finish configuring the server library without compiling desktop IPC code.
 tool = Path("tools/reds_stat.c")
 tool_source = tool.read_text()
-tool.write_text("#ifdef __ANDROID__\\nint main(void) { return 0; }\\n#else\\n" + tool_source + "\\n#endif\\n")
+tool.write_text("#ifdef __ANDROID__\nint main(void) { return 0; }\n#else\n" + tool_source + "\n#endif\n")
 PY
 # Android's realtime APIs are in libc, not a separate librt.
 # Provide a tiny ARM64 archive to satisfy SPICE's Linux-specific -lrt probe.
