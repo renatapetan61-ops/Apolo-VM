@@ -3,13 +3,13 @@ name: QEMU 10.0.2 Android ARM64 cross-build
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, "feature/qemu-10.0.2-android-arm64"]
     paths:
       - "scripts/build-android-qemu.sh"
       - ".github/workflows/qemu-android-arm64.yml"
       - "docs/QEMU-SPICE-ANDROID.md"
   pull_request:
-    branches: [main]
+    branches: [main, "feature/qemu-10.0.2-android-arm64"]
     paths:
       - "scripts/build-android-qemu.sh"
       - ".github/workflows/qemu-android-arm64.yml"
@@ -58,9 +58,10 @@ jobs:
 
       - name: Cross-compile QEMU 10.0.2 for Android ARM64
         env:
-          ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
           ANDROID_API: "26"
-        run: bash scripts/build-android-qemu.sh
+        run: |
+          export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          bash scripts/build-android-qemu.sh
 
       - name: Upload Android QEMU native payload
         uses: actions/upload-artifact@v4
