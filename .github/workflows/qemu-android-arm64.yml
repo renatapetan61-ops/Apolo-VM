@@ -1,0 +1,72 @@
+name: QEMU 10.0.2 Android ARM64 cross-build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "feature/qemu-10.0.2-android-arm64"]
+    paths:
+      - "scripts/build-android-qemu.sh"
+      - ".github/workflows/qemu-android-arm64.yml"
+      - "docs/QEMU-SPICE-ANDROID.md"
+  pull_request:
+    branches: [main, "feature/qemu-10.0.2-android-arm64"]
+    paths:
+      - "scripts/build-android-qemu.sh"
+      - ".github/workflows/qemu-android-arm64.yml"
+      - "docs/QEMU-SPICE-ANDROID.md"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: qemu-android-arm64-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qemu-arm64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Android NDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ""
+
+      - name: Install pinned NDK and build tools
+        run: |
+          sdkmanager "ndk;27.2.12479018"
+          sudo apt-get update
+          sudo apt-get install -y build-essential ninja-build pkg-config curl xz-utils file python3-venv python3-pip
+
+      - name: Install Meson
+        run: |
+          python3 -m venv "$RUNNER_TEMP/meson-venv"
+          "$RUNNER_TEMP/meson-venv/bin/pip" install --disable-pip-version-check "meson>=1.4,<2" pyparsing
+          echo "$RUNNER_TEMP/meson-venv/bin" >> "$GITHUB_PATH"
+
+      - name: Download verified SPICE dependency sysroot
+        uses: actions/download-artifact@v4
+        with:
+          name: apolo-spice-server-android-arm64
+          run-id: 48588682474
+          repository: ${{ github.repository }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/apolo-android-deps/prefix/arm64-v8a
+
+      - name: Cross-compile QEMU 10.0.2 for Android ARM64
+        env:
+          ANDROID_API: "26"
+        run: |
+          export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          bash scripts/build-android-qemu.sh
+
+      - name: Upload Android QEMU native payload
+        uses: actions/upload-artifact@v4
+        with:
+          name: apolo-qemu-10.0.2-android-arm64-tcg-spice
+          path: ${{ runner.temp }}/apolo-qemu-output/arm64-v8a/
+          if-no-files-found: error
+          retention-days: 14

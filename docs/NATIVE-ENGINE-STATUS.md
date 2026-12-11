@@ -43,3 +43,13 @@ Critical finding: QubeVM's checked-in `android-qemu-config.mak` explicitly sets 
 5. Add device tests for version output, machine help, ARM guest boot, x86 guest boot, SPICE display, touch/key input, pause, and shutdown.
 
 No release may claim VM execution until all device acceptance tests pass.
+ 
+## QEMU 10.0.2 Android ARM64 cross-build — implementation in progress
+
+A dedicated branch `feature/qemu-10.0.2-android-arm64` now contains:
+- `scripts/build-android-qemu.sh`: consumes the SPICE Server Android ARM64 sysroot, configures the pinned QEMU 10.0.2 source for `aarch64-softmmu,x86_64-softmmu`, TCG and SPICE, and checks the resulting ELF architecture.
+- `.github/workflows/qemu-android-arm64.yml`: downloads the non-expired SPICE sysroot from dependency workflow run `48588682474`, cross-builds with NDK `27.2.12479018` / API 26, and uploads the native payload.
+
+The workflow intentionally emits Android ARM64 QEMU system executables (`qemu-system-aarch64` and `qemu-system-x86_64`) plus build metadata. It does **not** claim that QEMU itself is a pair of shared objects named `libqemu-system-*.so`; the existing `libapolo_engine.so` is the app's JNI bridge. The JNI launch/lifecycle integration and any required Android portability patches remain gated on the first cross-build result. The existing capability probe must continue returning `canStart=false` until runtime tests pass.
+
+The source branch is not yet merged, and no Android QEMU binary has been verified at this point.
